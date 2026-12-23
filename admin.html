@@ -1,0 +1,73 @@
+<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>BITEXZZ Admin</title><style>
+*{box-sizing:border-box}body{margin:0;background:#160b2e;color:#f6f2ff;font:15px/1.45 system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:0 12px 90px}
+header{position:sticky;top:0;background:#2a1259;margin:0 -12px;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;font-weight:800;font-size:1.2rem}
+button,input,select{font:inherit;border-radius:10px;border:0;padding:10px}
+button{background:#7c2dff;color:#fff;font-weight:700}button:disabled{opacity:.5}
+input,select{width:100%;margin:5px 0;background:#fff;color:#111}
+.note,.card{background:#271648;border-radius:14px;padding:12px;margin:10px 0}
+.card{background:#fff;color:#161022}
+.g3,.g2,.tabs,footer{display:grid;gap:8px;grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:1fr 1fr}
+.tile{height:105px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;background:linear-gradient(150deg,var(--c),#160b2e)}.tile i{font-size:2.2rem;font-style:normal;align-self:center;margin:auto}
+.row{display:flex;justify-content:space-between;gap:8px;width:100%;margin:8px 0;text-align:left}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:8px 0}.stats b{display:block}
+.wide{width:100%;margin:5px 0}.off{background:#271648}progress{width:100%}
+footer{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:auto;grid-template-columns:repeat(4,1fr);background:#2a1259;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+footer button{background:none;font-size:.8rem}footer .on{background:#7c2dff}
+#msg{color:#ffd54a;font-weight:700}
+
+body{background:linear-gradient(#0d2247,#071126) fixed}
+header{display:flex;align-items:center;gap:10px;background:#123a72;box-shadow:0 4px 14px #0006}
+header i{font-style:normal;width:36px;height:36px;border-radius:50%;background:#38bdf8;display:grid;place-items:center}header span{flex:1}
+h3{border-left:4px solid #38bdf8;padding-left:8px}
+.hero{border-radius:16px;padding:24px 16px;margin:10px 0;background:linear-gradient(120deg,#7c2dff,#e11d48 60%,#f59e0b);font-size:1.7rem;font-weight:900;font-style:italic;line-height:1.15}.hero small{display:block;font-size:.85rem;font-style:normal}
+.g3 button{background:#fff;color:#0d2247;padding:14px 4px}.g3 button::before{display:block;font-size:1.8rem;content:"🔄"}.g3 button:nth-child(2)::before{content:"📅"}.g3 button:nth-child(3)::before{content:"✅"}
+.tile{height:135px;border:2px solid #38bdf8;text-transform:uppercase;font-style:italic;font-weight:900;background:radial-gradient(circle at 50% 30%,var(--c),#0a1430 85%);box-shadow:0 6px 14px #0007}.tile i{font-size:3.4rem}
+.card{padding:0;overflow:hidden}.card.row{padding:12px}.body{padding:12px}
+.art{height:130px;display:grid;place-items:center;font-size:4rem;color:#fff;background:center/cover linear-gradient(135deg,var(--c),#0a1430)}
+.stats{gap:8px;color:#64748b;font-size:.8rem}.stats b{color:#111;font-size:.95rem}
+.card button{background:#1d6fe0}progress{accent-color:#f59e0b}
+.menu{width:100%;text-align:left;background:#fff;color:#0d2247;margin:5px 0;padding:14px}
+.me{text-align:center;background:#fff;color:#0d2247;border-radius:16px;padding:16px;margin:10px 0}.me i{font-size:3.5rem;font-style:normal}
+.refer{text-align:center;background:linear-gradient(#5b13d6,#3b0a92);border-radius:18px;padding:24px 16px}
+footer{background:#123a72;border-radius:20px 20px 0 0}footer button{white-space:pre-line}footer .on{background:#1d6fe0}
+</style></head><body><main><header><span>BITEXZZ Admin</span></header><div id="msg" role="status"></div><div id="view">लोड हो रहा है…</div></main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig={apiKey:"AIzaSyD-UCsGNdwvhf7ReeBBGzvV7E5sCGRHfXE",authDomain:"ff-tournament-80c5e.firebaseapp.com",projectId:"ff-tournament-80c5e",storageBucket:"ff-tournament-80c5e.firebasestorage.app",messagingSenderId:"642735440315",appId:"1:642735440315:web:46737a1bd80f1ae1f2049e"};
+const $=i=>document.getElementById(i),say=t=>$('msg').textContent=t;
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const app=firebase.initializeApp(firebaseConfig,'admin'),db=app.firestore(),auth=app.auth();
+const M=i=>db.collection('matches').doc(i);
+const CATS=[['br','BR Survival'],['kill','Per Kill'],['cs','Clash Squad'],['lone','Lone Wolf'],['hs','Headshot'],['free','Free Match']];
+const ST=[['upcoming','Upcoming'],['ongoing','Ongoing'],['resulted','Completed']];
+const btn=(a,id,t)=>`<button class="wide" data-a="${a}" data-id="${esc(id)}">${t}</button>`;
+const inp=(i,p,t='text')=>`<input id="${i}" type="${t}" placeholder="${p}" aria-label="${p}">`;
+const opts=(i,o)=>`<select id="${i}">${o.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>`;
+const show=h=>$('view').innerHTML=h;
+const back=()=>btn('home','','‹ वापस');
+const A={
+ async home(){const d=(await db.collection('matches').get()).docs;
+  show(btn('new','','+ नया मैच')+btn('board','','Leaderboard points')+d.map(x=>{const m=x.data();return `<div class="card body"><b>${esc(m.name)}</b><br>${esc(m.time)}, ${esc(m.status||'upcoming')}${btn('room',x.id,'Room ID डालें')}${btn('players',x.id,'खिलाड़ी देखें')}${btn('status',x.id,'Status बदलें')}</div>`}).join('')+btn('out','','Logout'))},
+ login:()=>auth.signInWithEmailAndPassword($('em').value.trim(),$('pw').value),
+ out:()=>auth.signOut(),
+ new(){show(inp('n','मैच का नाम')+opts('c',CATS)+inp('mo','Solo / Duo / Squad')+inp('mp','Map')+inp('t','तारीख और समय')+inp('tot','कुल slot','number')+inp('pz','Prize (points)','number')+inp('pk','Per kill (points)','number')+inp('im','Banner image link (https, optional)')+btn('add','','Save')+back())},
+ async add(){const total=parseInt($('tot').value,10),name=$('n').value.trim();if(!name||!(total>0&&total<=100))return say('नाम और 1 से 100 तक slot लिखें।');
+  await db.collection('matches').add({name,total,cat:$('c').value,mode:$('mo').value,map:$('mp').value,time:$('t').value,prize:+$('pz').value||0,kill:+$('pk').value||0,status:'upcoming',img:$('im').value.trim()});await A.home();say('Match बन गया।')},
+ room(id){show(inp('rid','Room ID')+inp('rpw','Password')+btn('saveroom',id,'Save')+back())},
+ async saveroom(id){await db.collection('rooms').doc(id).set({room:$('rid').value,pass:$('rpw').value});await A.home();say('Save हो गया।')},
+ status(id){show(opts('st',ST)+btn('savest',id,'Save')+back())},
+ async savest(id){await M(id).update({status:$('st').value});await A.home();say('Save हो गया।')},
+ async players(id){const d=(await M(id).collection('players').get()).docs.map(x=>x.data()).sort((a,b)=>a.slot-b.slot);show(d.map(p=>`<div class="card row"><span>${esc(p.slot)}. ${esc(p.name)}</span>${esc(p.gid)}</div>`).join('')+(d.length?'':'<p>कोई खिलाड़ी नहीं।</p>')+back())},
+ board(){show(inp('ln','Player नाम')+inp('lp','Points','number')+btn('score','','Score save करें')+back())},
+ async score(){const n=$('ln').value.trim();if(!n||n.includes('/'))return say('सही नाम लिखें।');await db.collection('leaderboard').doc(n).set({name:n,points:+$('lp').value||0});say('Score save हो गया।')}
+};
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;b.disabled=true;say('');
+ try{await A[b.dataset.a](b.dataset.id)}catch(x){say('नहीं हो पाया: '+(x.code||x.message))}b.disabled=false});
+auth.onAuthStateChanged(async u=>{try{
+ if(!u)return show(inp('em','Admin email','email')+inp('pw','Password','password')+btn('login','','Login'));
+ if(!(await db.collection('admins').doc(u.uid).get()).exists){await auth.signOut();return say('यह admin account नहीं है।')}
+ await A.home()}catch(x){say('नहीं हो पाया: '+(x.code||x.message))}});
+</script></body></html>

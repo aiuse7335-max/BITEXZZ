@@ -42,7 +42,7 @@ const $=i=>document.getElementById(i),say=t=>$('msg').textContent=t;
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const CATS=[['br','BR Survival','🪂','#c0262d'],['kill','Per Kill','🎯','#0f766e'],['cs','Clash Squad','⚔️','#b45309'],['lone','Lone Wolf','🐺','#7c2dff'],['hs','Headshot','💥','#be185d'],['free','Free Match','🏆','#1d4ed8']];
 const ST={ongoing:'Ongoing',upcoming:'Upcoming',resulted:'Completed'};
-let db,auth,matches=[],admin=false,page='home',cur=[];
+let db,auth,matches=[],page='home',cur=[];
 const myName=()=>{try{return localStorage.getItem('name')||'Player'}catch(e){return 'Player'}};
 const uid=()=>auth.currentUser.uid,M=i=>db.collection('matches').doc(i);
 const btn=(a,id,t,c='wide')=>`<button class="${c}" data-a="${a}" data-id="${esc(id)}">${t}</button>`;
@@ -54,7 +54,7 @@ const joined=async()=>(await Promise.all(matches.map(async m=>(await M(m.id).col
 async function list(title,items){
  const cards=await Promise.all(items.map(async m=>{const n=(await M(m.id).collection('slots').get()).size,full=n>=m.total;
   const c=CATS.find(x=>x[0]===(m.cat||'br'))||CATS[0],img=/^https:\/\/[^\s'"()]+$/.test(m.img||'')?`;background-image:url('${esc(m.img)}')`:'';
-  return `<div class="card"><div class="art" style="--c:${c[3]}${img}">${img?'':c[2]}</div><div class="body"><b>${esc(m.name)}</b><br>${esc(m.time)}<div class="stats"><span>Prize<b>${esc(m.prize||0)}</b></span><span>Per kill<b>${esc(m.kill||0)}</b></span><span>Entry<b>Free</b></span><span>Type<b>${esc(m.mode)}</b></span><span>Map<b>${esc(m.map||'-')}</b></span><span>Slots<b>${n}/${esc(m.total)}</b></span></div><progress value="${n}" max="${esc(m.total)}"></progress>${admin?btn('room',m.id,'Room ID डालें')+btn('players',m.id,'खिलाड़ी देखें')+btn('status',m.id,'Status बदलें'):btn('open',m.id,full?'Full / Room details':'Join / Room details')}</div></div>`}));
+  return `<div class="card"><div class="art" style="--c:${c[3]}${img}">${img?'':c[2]}</div><div class="body"><b>${esc(m.name)}</b><br>${esc(m.time)}<div class="stats"><span>Prize<b>${esc(m.prize||0)}</b></span><span>Per kill<b>${esc(m.kill||0)}</b></span><span>Entry<b>Free</b></span><span>Type<b>${esc(m.mode)}</b></span><span>Map<b>${esc(m.map||'-')}</b></span><span>Slots<b>${n}/${esc(m.total)}</b></span></div><progress value="${n}" max="${esc(m.total)}"></progress>${btn('open',m.id,full?'Full / Room details':'Join / Room details')}</div></div>`}));
  show(btn('home','','‹ वापस','off')+`<h3>${title}</h3>`+(cards.join('')||'<p>अभी कोई मैच नहीं है।</p>'))}
 const A={
  home(){show(`<div class="hero">BITEXZZ TOURNAMENT<small>Free entry, slot चुनें और खेलें</small></div><div class="note">📢 मैच से पहले screen recording चालू रखें।</div>${$('support').innerHTML}<h3>My matches</h3><div class="g3">${Object.entries(ST).map(([k,v])=>btn('mine',k,v)).join('')}</div><h3>Esports games</h3><div class="g2">${CATS.map(([k,n,i,c])=>`<button class="tile" style="--c:${c}" data-a="cat" data-id="${k}"><i>${i}</i>${n}</button>`).join('')}</div>`,'home')},
@@ -72,30 +72,18 @@ const A={
  send(k){const u=encodeURIComponent(location.href);window.open(k==='wa'?'https://wa.me/?text='+u:'https://t.me/share/url?url='+u,'_blank')},
  async share(){if(navigator.share)await navigator.share({title:'BITEXZZ',url:location.href});else{await navigator.clipboard.writeText(location.href);say('Link copy हो गया।')}},
  async top(){const d=(await db.collection('leaderboard').orderBy('points','desc').limit(20).get()).docs.map(x=>x.data());
-  show('<h3>Leaderboard</h3>'+(d.map((p,i)=>`<div class="card row"><span>${i+1}. ${esc(p.name)}</span><b>${esc(p.points)}</b></div>`).join('')||'<p>अभी कोई score नहीं है।</p>')+(admin?inp('ln','Player नाम')+inp('lp','Points','number')+btn('score','','Score save करें'):''),'top')},
- async score(){const n=$('ln').value.trim();if(!n||n.includes('/'))return say('सही नाम लिखें।');await db.collection('leaderboard').doc(n).set({name:n,points:+$('lp').value||0});await A.top()},
- async menu(){const n=(await joined()).length;show(`<div class="me"><i>👤</i><h2>${esc(myName())}</h2>Matches joined: <b>${n}</b></div>`+[['profile','👤 My profile'],['mine','📅 My matches','upcoming'],['top','🏆 Top players'],['notice','🔔 Notifications'],['contact','🎧 Contact us']].map(([a,t,i])=>btn(a,i||'',t,'menu')).join('')+(admin?btn('new','','+ नया मैच')+btn('out','','Admin logout'):btn('adm','','Admin login')),'menu')},
+  show('<h3>Leaderboard</h3>'+(d.map((p,i)=>`<div class="card row"><span>${i+1}. ${esc(p.name)}</span><b>${esc(p.points)}</b></div>`).join('')||'<p>अभी कोई score नहीं है।</p>'),'top')},
+ async menu(){const n=(await joined()).length;show(`<div class="me"><i>👤</i><h2>${esc(myName())}</h2>Matches joined: <b>${n}</b></div>`+[['profile','👤 My profile'],['mine','📅 My matches','upcoming'],['top','🏆 Top players'],['notice','🔔 Notifications'],['contact','🎧 Contact us']].map(([a,t,i])=>btn(a,i||'',t,'menu')).join(''),'menu')},
  profile(){show(inp('pn','आपका नाम')+btn('saveName','','Save'))},
  async saveName(){try{localStorage.setItem('name',$('pn').value.trim())}catch(e){}await A.menu()},
  notice(){show('<div class="note">📢 मैच से पहले screen recording चालू रखें।</div>')},
  contact(){show($('support').innerHTML)},
- adm(){show(inp('em','Admin email','email')+inp('pw','Password','password')+btn('login','','Login'))},
- async login(){await auth.signInWithEmailAndPassword($('em').value.trim(),$('pw').value)},
- async out(){await auth.signOut()},
- new(){show(inp('n','मैच का नाम')+opts('c',CATS.map(c=>[c[0],c[1]]))+inp('mo','Solo / Duo / Squad')+inp('mp','Map')+inp('t','तारीख और समय')+inp('tot','कुल slot','number')+inp('pz','Prize (points)','number')+inp('pk','Per kill (points)','number')+inp('im','Banner image link (https, optional)')+btn('add','','Save'))},
- async add(){const total=parseInt($('tot').value,10),name=$('n').value.trim();if(!name||!(total>0&&total<=100))return say('नाम और 1 से 100 तक slot लिखें।');
-  await db.collection('matches').add({name,total,cat:$('c').value,mode:$('mo').value,map:$('mp').value,time:$('t').value,prize:+$('pz').value||0,kill:+$('pk').value||0,status:'upcoming',img:$('im').value.trim()});A.home()},
- status(id){show(opts('st',Object.entries(ST))+btn('savest',id,'Save'))},
- async savest(id){await M(id).update({status:$('st').value});A.home()},
- room(id){show(inp('rid','Room ID')+inp('rpw','Password')+btn('saveroom',id,'Save'))},
- async saveroom(id){await db.collection('rooms').doc(id).set({room:$('rid').value,pass:$('rpw').value});say('Save हो गया।');A.home()},
- async players(id){const d=(await M(id).collection('players').get()).docs.map(x=>x.data()).sort((a,b)=>a.slot-b.slot);show(d.map(p=>`<div class="card row"><span>${esc(p.slot)}. ${esc(p.name)}</span>${esc(p.gid)}</div>`).join('')||'<p>कोई खिलाड़ी नहीं।</p>')}
+
 };
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!db||!auth.currentUser)return;b.disabled=true;say('');
  try{await A[b.dataset.a](b.dataset.id)}catch(x){say('नहीं हो पाया: '+(x.code||x.message))}b.disabled=false});
 firebase.initializeApp(firebaseConfig);db=firebase.firestore();auth=firebase.auth();let stop;
 auth.onAuthStateChanged(async u=>{if(!u)return auth.signInAnonymously().catch(x=>say(x.code));
- admin=(await db.collection('admins').doc(u.uid).get()).exists;
- if(!u.isAnonymous&&!admin){say('यह admin account नहीं है।');return auth.signOut()}
+ if(!u.isAnonymous)return auth.signOut();
  stop&&stop();stop=db.collection('matches').onSnapshot(s=>{matches=s.docs.map(d=>({id:d.id,...d.data()}));if(page==='home')A.home()},x=>say(x.code));A.home()});
 </script></body></html>
